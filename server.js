@@ -1,6 +1,13 @@
 // Hanjra Zarai Farm - AI Backend (Express + Groq)
-// Run: npm install && npm start
-require("dotenv").config();
+// Local run: npm install && npm start
+// Vercel par: module.exports se app export hoti hai
+
+try {
+  require("dotenv").config();
+} catch (e) {
+  // dotenv na ho to bhi chalega (Vercel par env variables seedhe milti hain)
+}
+
 const express = require("express");
 const cors = require("cors");
 
@@ -11,10 +18,12 @@ const GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const MAX_CONTEXT_CHARS = 20000;
 
-// ALLOWED_ORIGINS = "https://your-frontend.netlify.app,http://localhost:5500"
-// Khali chhor dein to sab origins allowed hain (CORS enabled).
+// ALLOWED_ORIGINS = "https://hanjrazaraifarmnorrpur.netlify.app,http://localhost:5500"
+// Khali chhor dein to sab origins allowed hain.
 const allowedOrigins = process.env.ALLOWED_ORIGINS
-  ? process.env.ALLOWED_ORIGINS.split(",").map((s) => s.trim()).filter(Boolean)
+  ? process.env.ALLOWED_ORIGINS.split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
   : "*";
 
 app.use(cors({ origin: allowedOrigins, methods: ["GET", "POST", "OPTIONS"] }));
@@ -44,12 +53,18 @@ app.post("/api/ask-ai", async (req, res) => {
     return res.status(400).json({ error: "Sawal khali hai." });
   }
   if (!GROQ_API_KEY) {
-    return res.status(500).json({ error: "Server par GROQ_API_KEY set nahi hai." });
+    return res
+      .status(500)
+      .json({ error: "Server par GROQ_API_KEY set nahi hai." });
   }
 
   const dataStr = JSON.stringify(context?.data ?? []);
   if (dataStr.length > MAX_CONTEXT_CHARS) {
-    return res.status(413).json({ error: "Khata data bohat zyada hai. Kisi ek customer ka naam lein." });
+    return res
+      .status(413)
+      .json({
+        error: "Khata data bohat zyada hai. Kisi ek customer ka naam lein.",
+      });
   }
 
   const userMessage =
@@ -78,10 +93,13 @@ app.post("/api/ask-ai", async (req, res) => {
     const payload = await groqRes.json().catch(() => ({}));
     if (!groqRes.ok) {
       console.error("Groq error:", groqRes.status, payload);
-      return res.status(502).json({ error: payload.error?.message || "Groq API error" });
+      return res
+        .status(502)
+        .json({ error: payload.error?.message || "Groq API error" });
     }
 
-    const answer = payload.choices?.[0]?.message?.content?.trim() || "Jawab nahi mila.";
+    const answer =
+      payload.choices?.[0]?.message?.content?.trim() || "Jawab nahi mila.";
     res.json({ answer });
   } catch (err) {
     console.error("Groq request failed:", err);
@@ -89,10 +107,12 @@ app.post("/api/ask-ai", async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Hanjra Khata AI backend running on port ${PORT}`);
- });
+// Local development ke liye server start karein
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Hanjra Khata AI backend running on port ${PORT}`);
+  });
 }
 
+// Vercel ke liye
 module.exports = app;
-
