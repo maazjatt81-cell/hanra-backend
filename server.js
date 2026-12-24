@@ -91,4 +91,8 @@ app.post("/api/ask-ai", async (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`Hanjra Khata AI backend running on port ${PORT}`);
-});
+ });
+}
+
+module.exports = app;
+
